@@ -1,93 +1,225 @@
-# DeFi-TokenLocker-Public
+# Boost Token Locker
 
+This repository provides comprehensive documentation and example smart contracts for TokenLocker - a universal token locking platform built with security, gas efficiency, and flexibility in mind. The platform supports both ERC20 tokens and native tokens (ETH) for secure time-based token locking.
 
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## Project Structure
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.okg.com/web3defismartcontract/defi-tokenlocker-public.git
-git branch -M master
-git push -uf origin master
+contracts/
+└── TokenLocker.sol          # Core token locking contract with activity key management
+
+test/
+├── TokenLockerTest.t.sol    # Comprehensive unit and integration tests
+└── mock/
+    └── MockERC20.sol        # Mock ERC20 token for testing
 ```
 
-## Integrate with your tools
+## Smart Contracts
 
-- [ ] [Set up project integrations](https://gitlab.okg.com/web3defismartcontract/defi-tokenlocker-public/-/settings/integrations)
+### TokenLocker.sol
 
-## Collaborate with your team
+A universal token locking contract that supports both ERC20 tokens and native tokens (ETH) with activity key-based organization.
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+**Key Features:**
+- **Universal Token Support**: Locks both ERC20 tokens and native tokens (ETH, BNB, MATIC, etc.)
+- **Activity Key Management**: Organize and manage locks with arbitrary bytes32 keys
+- **Flexible Duration**: Each lock can be set from 1 second to 1 year (365 days)
+- **Security**: Uses ReentrancyGuard and follows CEI (Checks-Effects-Interactions) pattern
+- **Gas Efficient**: Each lock record is packed into a single storage slot to minimize gas usage
+- **Permissionless**: No admin controls, fully decentralized operation
 
-## Test and Deploy
+**Core Functions:**
+- `lock(bytes32 key, address token, uint128 amount, uint64 lockTime)` - Lock tokens for specified duration
+  - For ERC20 tokens: Requires sufficient balance and approval
+  - For native tokens: Requires sending ETH with the transaction
+- `unlock(bytes32 key, address token)` - Unlock tokens after lock period expires
+- `getLockInfo(bytes32 key, address user, address token)` - Query comprehensive lock information
 
-Use the built-in continuous integration in GitLab.
+**Security Features:**
+- Custom errors for gas-efficient error handling
+- Input validation for zero addresses, amounts, and invalid parameters
+- SafeERC20 for secure token transfers
+- Native token validation and transfer protection
+- Reentrancy protection using OpenZeppelin's ReentrancyGuard
+- Precise timestamp validation for lock expiration
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+**Compatibility Notes:**
+- **Supported**: Standard ERC20 tokens with stable transfer semantics
+- **Not Supported**:
+  - Fee-on-transfer / tax tokens
+  - Deflationary or auto-burn tokens
+  - Rebasing tokens
+  - Tokens with transfer hooks or callbacks (e.g., ERC-777 style)
+  - Any "modified" ERC20 whose transfer amount or behavior deviates from the standard
 
-***
+**Constants:**
+- `ETH_ADDRESS = 0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE` - Native token identifier
+- `MAX_LOCK_DURATION = 365 days` - Maximum lock duration
+- `ZERO_ADDRESS = address(0)` - Zero address for invalid tokens
+- `ZERO_BYTES32 = bytes32(0)` - Zero bytes32 for invalid keys
 
-# Editing this README
+## Test Suite
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### TokenLockerTest.t.sol
 
-## Suggestions for a good README
+Comprehensive test suite covering all contract functionality for both ERC20 and native tokens.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+**Test Categories:**
 
-## Name
-Choose a self-explaining name for your project.
+**Core Functionality Tests:**
+- Successful token locking for ERC20 tokens
+- Successful token locking for native tokens (ETH)
+- Token unlocking after lock expiration
+- Lock information querying and validation
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+**Input Validation Tests:**
+- Invalid key handling (zero bytes32)
+- Invalid token address handling (zero address)
+- Invalid amount handling (zero amount)
+- Invalid lock time handling (zero or exceeding maximum)
+- Message value validation for native tokens
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+**Security Tests:**
+- Duplicate lock prevention
+- Lock expiration validation
+- Non-existent lock handling
+- Reentrancy protection verification
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+**Multi-User Tests:**
+- Multiple users with same activity key
+- Multiple activity keys per user
+- Concurrent lock management
+- User isolation and access control
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+**Native Token Tests:**
+- ETH locking and unlocking workflows
+- Native token amount validation
+- Message value mismatch handling
+- Native token transfer failure handling
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+**Event Testing:**
+- TokensLocked event emission
+- TokensUnlocked event emission
+- Event parameter validation
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+**Edge Cases:**
+- Lock time boundary testing
+- Maximum lock duration validation
+- Precise timestamp handling
+- Gas optimization verification
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## Getting Started
+
+### Prerequisites
+
+- [Foundry](https://book.getfoundry.sh/) (for Solidity contract development)
+- [Node.js](https://nodejs.org/) (for documentation tooling, if needed)
+
+### Usage
+
+- Run tests using `forge test` for comprehensive testing
+- Use `forge test -vv` for verbose output with detailed logs
+- Use `forge test -vvv` for very verbose output with stack traces
+- Explore smart contracts in the `contracts/` directory
+- Review test implementations for usage examples
+
+### Key Features
+
+**Security:**
+- Reentrancy protection using OpenZeppelin's ReentrancyGuard
+- Input validation for all parameters
+- SafeERC20 for secure token transfers
+- Native token handling with proper validation
+- Precise timestamp validation for lock expiration
+- Custom errors for gas-efficient error handling
+
+**Gas Efficiency:**
+- Packed storage variables (LockInfo struct fits in single storage slot)
+- Custom errors instead of revert strings
+- Immutable variables for constant values
+- Optimized storage layout
+- Minimal external calls
+
+**Flexibility:**
+- Universal token support (ERC20 and native tokens)
+- Activity key-based organization
+- Flexible lock durations (1 second to 1 year)
+- Multiple concurrent locks per user
+- Permissionless operation
+
+**Scalability:**
+- Efficient storage layout
+- Minimal gas costs for operations
+- Support for large numbers of concurrent locks
+- Activity key-based organization for easy management
+
+## Storage Layout
+
+The contract uses an optimized storage layout:
+
+```solidity
+mapping(bytes32 => mapping(address => mapping(address => LockInfo))) internal userLocks;
+```
+
+**Storage Structure:**
+- **First level**: Activity key (bytes32) - identifies the specific activity or campaign
+- **Second level**: User address - identifies the user who created the lock
+- **Third level**: Token address - identifies the token being locked (ETH_ADDRESS for native tokens)
+- **Value**: LockInfo struct containing amount, lockTime, and startTime
+
+**LockInfo Struct (Packed in Single Storage Slot):**
+- `amount` (128 bits): Amount of tokens locked
+- `lockTime` (64 bits): Lock duration in seconds
+- `startTime` (64 bits): Lock start timestamp
+
+## Events
+
+**TokensLocked Event:**
+```solidity
+event TokensLocked(
+    bytes32 indexed key,
+    address indexed user,
+    address indexed token,
+    uint128 amount,
+    uint64 lockTime
+);
+```
+
+**TokensUnlocked Event:**
+```solidity
+event TokensUnlocked(
+    bytes32 indexed key,
+    address indexed user,
+    address indexed token,
+    uint128 amount
+);
+```
+
+## Error Handling
+
+The contract uses custom errors for gas-efficient error handling:
+
+- `InvalidKey()` - Thrown when key is zero bytes32
+- `InvalidToken()` - Thrown when token address is zero
+- `InvalidAmount()` - Thrown when amount is zero
+- `InvalidLockTime()` - Thrown when lock time is zero or exceeds maximum
+- `LockNotFound()` - Thrown when lock doesn't exist
+- `LockNotExpired()` - Thrown when attempting to unlock before expiration
+- `AlreadyLocked()` - Thrown when lock already exists for key/token combination
+- `NativeTransferFailed()` - Thrown when native ETH transfer fails
+- `MsgValueMismatch()` - Thrown when msg.value doesn't match amount
 
 ## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+We welcome contributions! Please follow these steps:
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add or update tests as needed
+5. Ensure all tests pass with `forge test`
+6. Submit a Pull Request with a clear description of your changes
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
